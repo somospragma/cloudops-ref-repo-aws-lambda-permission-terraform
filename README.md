@@ -1,10 +1,10 @@
 # cloudops-ref-repo-aws-lambda-permission-terraform
 
-Módulo de Terraform para gestionar permisos de invocación de funciones Lambda desde API Gateway.
+Módulo de Terraform para gestionar permisos de invocación de funciones Lambda desde otros servicios de AWS (por defecto, API Gateway).
 
 ## Descripción
 
-Este módulo crea recursos `aws_lambda_permission` que permiten a API Gateway invocar funciones Lambda. Está diseñado para ser usado **después** de crear las funciones Lambda y el API Gateway, evitando el problema de `for_each` con claves desconocidas en tiempo de plan.
+Este módulo crea recursos `aws_lambda_permission` que permiten a un servicio de AWS (por defecto API Gateway; también EventBridge, SNS, SQS, S3, Cognito, ALB, CloudWatch Logs e IoT) invocar funciones Lambda. Está diseñado para ser usado **después** de crear las funciones Lambda y el API Gateway, evitando el problema de `for_each` con claves desconocidas en tiempo de plan.
 
 ## Arquitectura
 
@@ -73,7 +73,7 @@ module "lambda-permissions" {
 
 | Nombre | Descripción | Tipo | Requerido |
 |--------|-------------|------|-----------|
-| permissions | Mapa de permisos Lambda a crear | `map(object)` | Sí |
+| permissions | Mapa de permisos Lambda a crear (default: `{}`) | `map(object)` | No |
 
 ### Estructura del objeto `permissions`
 
@@ -84,11 +84,11 @@ permissions = {
     source_arn        = string           # ARN del recurso que invoca (requerido)
     principal         = optional(string) # Principal (default: "apigateway.amazonaws.com")
     action            = optional(string) # Acción permitida (default: "lambda:InvokeFunction")
-    statement_id      = optional(string) # ID del statement (default: auto-generado)
+    statement_id      = optional(string) # ID del statement (default: "" => "AllowInvoke-<key>" con los caracteres no alfanuméricos de la key reemplazados por "-"; si se informa, se usa tal cual)
     qualifier         = optional(string) # Alias o versión de Lambda (default: null)
     source_account    = optional(string) # Account ID del source (default: null)
     principal_org_id  = optional(string) # Organization ID (default: null)
-    function_url_auth = optional(string) # Auth type para Function URL (default: null)
+    function_url_auth_type = optional(string) # Auth type para Function URL: AWS_IAM o NONE (default: null)
   }
 }
 ```
@@ -106,10 +106,10 @@ Ver el directorio `sample/` para un ejemplo completo de implementación.
 
 ## Reglas PC-IAC Aplicadas
 
-- **PC-IAC-001**: Estructura de archivos obligatoria (18 archivos)
+- **PC-IAC-001**: Estructura de archivos obligatoria (17 archivos)
 - **PC-IAC-002**: Variables de gobernanza con validaciones
-- **PC-IAC-003**: Nomenclatura `{client}-{project}-{environment}-lambdaperm-{key}`
-- **PC-IAC-004**: Tags aplicados donde sea soportado
+- **PC-IAC-003**: Prefijo de gobernanza `{client}-{project}-{environment}`; el `statement_id` es `AllowInvoke-{key}` salvo que se informe uno explícito
+- **PC-IAC-004**: `aws_lambda_permission` no soporta tags, por lo que el módulo no los aplica
 - **PC-IAC-010**: Uso de `for_each` con `map(object)`
 
 ## Licencia

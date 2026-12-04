@@ -46,4 +46,5 @@ sample/
 
 - Las keys del mapa `permissions` deben ser **estáticas** (conocidas en plan time)
 - Los ARNs de Lambda y API Gateway se pasan como valores, no como referencias a recursos
+- `terraform.tfvars` contiene valores de muestra (ARNs ficticios); reemplazarlos por los reales
 - Este módulo debe ejecutarse **después** de crear Lambda y API Gateway
